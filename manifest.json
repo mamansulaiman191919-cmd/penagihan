@@ -1,0 +1,27 @@
+
+{
+  "id": "/penagihan/",
+  "name": "Aplikasi Penagihan",
+  "short_name": "Penagihan",
+  "description": "Aplikasi Penagihan",
+  "start_url": "/penagihan/",
+  "scope": "/penagihan/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#075E45",
+  "icons": [
+    {
+      "src": "/penagihan/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/penagihan/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
