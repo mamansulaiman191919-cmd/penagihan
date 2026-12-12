@@ -20,31 +20,30 @@ input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid var(
 .panel{background:var(--card);width:100%;max-width:720px;margin:auto;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);z-index:6}
 nav button{flex:1;padding:14px;border:0;background:none;color:var(--mu);font:600 14px system-ui;cursor:pointer}nav button.on{color:var(--pr)}
+.al{padding:10px 12px;border-radius:12px;margin:8px 0;font-size:14px}.al.bad{background:#fee2e2;color:#991b1b}.al.warn{background:#fef3c7;color:#92400e}.al.ok{background:#dcfce7;color:#166534}.al.info{background:var(--card);border:1px solid var(--bd)}
 </style></head><body><div id="root"><p style="padding:20px;font-family:sans-serif">Memuat aplikasi...</p></div><div id="sheet" onclick="if(event.target==this)tutup()"></div>
+<script src="config.js"></script>
 <script>
 (function(){var r=document.getElementById('root');function t(s){r.insertAdjacentHTML('beforeend','<p style="padding:0 20px;font-family:sans-serif">'+s+'</p>')}
 window.__t=t;
 window.addEventListener('error',function(e){t('<b style="color:#b00">Kesalahan: '+e.message+' (baris '+e.lineno+', kolom '+e.colno+')</b>')});})();
 </script>
 <script>
-// >>> GANTI dengan URL deployment Apps Script Anda (yang berakhiran /exec) <<<
-const API='https://script.google.com/macros/s/AKfycbymlSzBuqnEfI_3t4aQSIUgsrg1cdz2yNI4wazBHK5EHK7bXll3bTZr59TkvI2Qx1mF/exec';
-
 const $=s=>document.querySelector(s),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HASIL={bayar:'Bayar tunggakan penuh',sebagian:'Bayar sebagian',janji:'Janji bayar',tidak_ketemu:'Tidak bertemu',menolak:'Menolak / bermasalah'};
 let U,TK='',D=[],filter='all',cariQ='';
 try{TK=localStorage.getItem('tk')||'';U=JSON.parse(localStorage.getItem('u')||'null')}catch{}
-const rpc=(fn,...a)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})})
+const rpc=(fn,...a)=>(typeof API=='undefined'?Promise.reject(new Error('File config.js belum ada atau URL Apps Script belum diisi')):fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}))
   .then(r=>r.json())
   .then(j=>{if(!j.ok){if(/Sesi habis/.test(j.error))loginView();throw new Error(j.error)}return j.data});
 function boot(){TK&&U?app():loginView()}
 function loginView(){$('#root').innerHTML=`<div class="wrap" style="padding-top:12vh"><div class="card"><h2 style="margin:0">Penagihan</h2><p class="mu">KSPPS Tabassum Assholach Jatim</p><input id="un" placeholder="Username" autocapitalize="none"><input id="pw" type="password" placeholder="Password" onkeydown="if(event.key=='Enter')login()"><button class="btn" id="lb" onclick="login()">Masuk</button><p id="err" class="bad"></p></div></div>`}
 async function login(){$('#lb').disabled=true;try{const r=await rpc('login',$('#un').value,$('#pw').value);TK=r.token;U=r;try{localStorage.setItem('tk',TK);localStorage.setItem('u',JSON.stringify(U))}catch{}app()}catch(e){$('#err').textContent=e.message;$('#lb').disabled=false}}
 function logout(){TK='';U=null;try{localStorage.clear()}catch{}loginView()}
-function app(){const a=U.role=='admin';$('#root').innerHTML=`<header><b>${esc(U.nama)}</b><span><button class="ghost" style="color:#fff" onclick="sandi()">Password</button> <button class="ghost" style="color:#fff" onclick="logout()">Keluar</button></span></header><div class="wrap" id="main"></div><nav><button data-t="tagihan" onclick="go('tagihan')">Tagihan</button><button data-t="riwayat" onclick="go('riwayat')">Riwayat</button>${a?'<button data-t="rekap" onclick="go(\'rekap\')">Rekap</button>':''}</nav>`;go('tagihan')}
+function app(){const a=U.role=='admin';$('#root').innerHTML=`<header><b>${esc(U.nama)}</b><span><button class="ghost" style="color:#fff" onclick="sandi()">Password</button> <button class="ghost" style="color:#fff" onclick="logout()">Keluar</button></span></header><div class="wrap" id="main"></div><nav><button data-t="dasbor" onclick="go('dasbor')">Dasbor</button><button data-t="tagihan" onclick="go('tagihan')">Tagihan</button><button data-t="riwayat" onclick="go('riwayat')">Riwayat</button>${a?'<button data-t="rekap" onclick="go(\'rekap\')">Rekap</button>':''}</nav>`;go('dasbor')}
 async function go(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('#main').innerHTML='<p class="mu">Memuat&hellip;</p>';
- try{const r=await rpc(t,TK);if(t=='tagihan'){D=r;list()}else if(t=='riwayat')riwayat(r);else rekap(r)}catch(e){$('#main').innerHTML=`<p class="bad">${esc(e.message)}</p>`}}
+ try{const r=await rpc(t,TK);if(t=='tagihan'){D=r;list()}else if(t=='riwayat')riwayat(r);else if(t=='dasbor')tampilDasbor(r);else rekap(r)}catch(e){$('#main').innerHTML=`<p class="bad">${esc(e.message)}</p>`}}
 </script>
 <script>
 function list(){
@@ -84,13 +83,13 @@ if(t){h+='<a class="btn s" href="tel:'+t+'">Telepon</a><a class="btn s" target="
 h+='<a class="btn s" target="_blank" href="https://www.google.com/maps/search/'+encodeURIComponent(x.alamat+' '+x.kec)+'">Peta</a></div>';
 if(a){h+='<p class="mu">Untuk mengganti petugas penagih, ubah kolom Petugas di Google Sheets.</p>'}
 else{
-h+='<select id="hs">';for(k in HASIL){h+='<option value="'+k+'">'+HASIL[k]+'</option>'}h+='</select>';
-h+='<input id="jm" type="number" inputmode="numeric" placeholder="Jumlah dibayar (Rp), jika ada"><textarea id="ct" rows="2" placeholder="Catatan kunjungan"></textarea>';
+h+='<select id="hs" onchange="ubahHasil()">';for(k in HASIL){h+='<option value="'+k+'">'+HASIL[k]+'</option>'}h+='</select>';
+h+='<div id="bx"></div><textarea id="ct" rows="2" placeholder="Catatan kunjungan"></textarea>';
 h+='<label class="btn s"><span id="ftl">&#128247; Ambil foto kunjungan</span><input id="ft" type="file" accept="image/*" capture="environment" hidden></label>';
 h+='<button class="btn" id="kb" data-kirim="'+esc(x.rek)+'">Kirim laporan</button><p id="e2" class="bad"></p>';
 }
 h+='</div>';
-$('#sheet').innerHTML=h;$('#sheet').style.display='flex';
+$('#sheet').innerHTML=h;$('#sheet').style.display='flex';CUR=x;if(!a)ubahHasil();
 }
 </script>
 <script>
@@ -110,10 +109,51 @@ document.addEventListener('change',function(e){if(e.target&&e.target.id==='ft'){
 <script>
 async function kecil(f){const b=await createImageBitmap(f),s=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
 async function kirim(rek){const f=$('#ft').files[0];if(!f)return $('#e2').textContent='Foto kunjungan wajib diisi';
- $('#kb').disabled=true;$('#kb').textContent='Mengirim...';
- try{const d={rek,hasil:$('#hs').value,jumlah:$('#jm').value||0,catatan:$('#ct').value,foto:await kecil(f)};
+ var hs=$('#hs').value,jm=0,tj='';
+ if(hs=='bayar'||hs=='sebagian'){jm=Number($('#jm').value);if(!(jm>0))return $('#e2').textContent='Isi jumlah yang dibayar'}
+ if(hs=='janji'){tj=$('#tj').value;if(!tj)return $('#e2').textContent='Pilih tanggal janji bayar'}
+ $('#e2').textContent='';$('#kb').disabled=true;$('#kb').textContent='Mengirim...';
+ try{const d={rek,hasil:hs,jumlah:jm,tglJanji:tj,catatan:$('#ct').value,foto:await kecil(f)};
  const p=await new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(r,()=>r(null),{timeout:5000}):r(null));if(p){d.lat=p.coords.latitude;d.lng=p.coords.longitude}
  await rpc('kirim',TK,d);tutup();go('tagihan')}catch(e){$('#e2').textContent=e.message;$('#kb').disabled=false;$('#kb').textContent='Kirim laporan'}}
+var CUR=null;
+function hariIni2(){return hariIni()}
+function ubahHasil(){
+var v=$('#hs').value,b=$('#bx');
+if(v=='bayar'||v=='sebagian')b.innerHTML='<input id="jm" type="number" inputmode="numeric" placeholder="Jumlah dibayar (Rp)" value="'+(v=='bayar'&&CUR?Number(CUR.kewajiban)||'':'')+'">';
+else if(v=='janji')b.innerHTML='<div class="mu" style="margin-top:6px">Tanggal janji bayar</div><input id="tj" type="date" min="'+hariIni()+'">';
+else b.innerHTML='';
+}
+function tgl2(t){return t.slice(8)+'/'+t.slice(5,7)}
+function itJ(x,a,ket){return '<div class="row" style="padding:8px 0;border-top:1px solid var(--bd);cursor:pointer" data-n="'+esc(x.nama)+'" onclick="cariQ=this.dataset.n;filter=\'all\';go(\'tagihan\')"><span><b>'+esc(x.nama)+'</b>'+(a?'<div class="mu">'+esc(x.petugas)+'</div>':'')+'</span><span class="mu">'+ket+'</span></div>'}
+function tampilDasbor(d){
+var a=d.role=='admin',J=d.janji,al=[],h='',k,i,n;
+var pct=d.total?Math.round(d.sudah*100/d.total):0,pt=d.bulan.target?Math.min(100,Math.round(d.bulan.terkumpul*100/d.bulan.target)):0;
+if(J.lewat.length)al.push(['bad','&#9888; '+J.lewat.length+' janji bayar sudah lewat jatuh tempo. Segera ditagih kembali.']);
+if(J.hariIni.length)al.push(['warn','&#128276; '+J.hariIni.length+' janji bayar jatuh tempo hari ini.']);
+if(d.prioritasTotal)al.push(['warn',d.prioritasTotal+' nasabah Kol 3-4 belum dikunjungi bulan ini.']);
+if(d.hari.kunjungan==0)al.push(['info','Belum ada kunjungan hari ini.']);
+else al.push(['ok','&#10003; Hari ini '+d.hari.kunjungan+' kunjungan, terkumpul '+rp(d.hari.terkumpul)+'.']);
+if(d.total>0&&d.belum==0)al.push(['ok','Semua tagihan sudah dikunjungi bulan ini. Kerja bagus!']);
+h+='<div class="row"><b style="font-size:18px">Dasbor</b><span class="mu">'+esc(d.tanggal)+'</span></div>';
+for(i=0;i<al.length;i++)h+='<div class="al '+al[i][0]+'">'+al[i][1]+'</div>';
+h+='<div class="card"><div class="row"><b>Kunjungan bulan ini</b><b>'+d.sudah+'/'+d.total+'</b></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="grid"><div>Sudah dikunjungi<b>'+d.sudah+'</b></div><div>Belum dikunjungi<b>'+d.belum+'</b></div></div></div>';
+h+='<div class="card"><b>Hari ini</b><div class="grid"><div>Kunjungan<b>'+d.hari.kunjungan+'</b></div><div>Terkumpul<b>'+rp(d.hari.terkumpul)+'</b></div></div>';
+n=0;for(k in d.hari.hasil){n++;h+='<div class="row mu"><span>'+(HASIL[k]||esc(k))+'</span><span>'+d.hari.hasil[k]+'</span></div>'}
+h+='</div>';
+h+='<div class="card"><div class="row"><b>Terkumpul bulan ini</b><b>'+pt+'%</b></div><div class="bar"><i style="width:'+pt+'%"></i></div><div class="mu" style="margin-top:6px">'+rp(d.bulan.terkumpul)+' dari target '+rp(d.bulan.target)+'</div></div>';
+h+='<div class="card"><b class="bad">Janji bayar lewat jatuh tempo ('+J.lewat.length+')</b>';
+h+=J.lewat.map(function(x){return itJ(x,a,'lewat '+x.telat+' hari &middot; '+tgl2(x.tgl))}).join('')||'<div class="mu">Tidak ada.</div>';
+h+='</div><div class="card"><b>Janji bayar jatuh tempo hari ini ('+J.hariIni.length+')</b>';
+h+=J.hariIni.map(function(x){return itJ(x,a,'hari ini')}).join('')||'<div class="mu">Tidak ada.</div>';
+h+='</div><div class="card"><b>Janji bayar 7 hari ke depan ('+J.mendatang.length+')</b>';
+h+=J.mendatang.map(function(x){return itJ(x,a,tgl2(x.tgl)+' &middot; '+x.lagi+' hari lagi')}).join('')||'<div class="mu">Tidak ada.</div>';
+h+='</div><div class="card"><b>Prioritas: Kol 3-4 belum dikunjungi ('+d.prioritasTotal+')</b>';
+h+=d.prioritas.map(function(x){return itJ(x,a,'Kol '+x.kol+' &middot; '+rp(x.kewajiban))}).join('')||'<div class="mu">Tidak ada.</div>';
+if(d.prioritasTotal>d.prioritas.length)h+='<div class="mu" style="margin-top:6px">dan '+(d.prioritasTotal-d.prioritas.length)+' lainnya di menu Tagihan.</div>';
+h+='</div>';
+$('#main').innerHTML=h;
+}
 function sandi(){
 $('#sheet').innerHTML='<div class="panel"><div class="row"><h3 style="margin:0">Ganti password</h3><button class="ghost" data-act="tutup">&#10005;</button></div><input id="p0" type="password" placeholder="Password lama" autocomplete="current-password"><input id="p1" type="password" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password"><input id="p2" type="password" placeholder="Ulangi password baru" autocomplete="new-password"><button class="btn" id="pb" onclick="simpanSandi()">Simpan password</button><p id="e3" class="bad"></p></div>';
 $('#sheet').style.display='flex';
@@ -140,7 +180,7 @@ h+='<div class="chips"><button class="chip '+(rwMode=='harian'?'on':'')+'" oncli
 h+=rwMode=='harian'?'<input type="date" value="'+rwTgl+'" onchange="rwTgl=this.value||rwTgl;rwTampil()">':'<input type="month" value="'+rwBln+'" onchange="rwBln=this.value||rwBln;rwTampil()">';
 h+='<div class="card"><div class="row"><b>'+L.length+' kunjungan</b><b>'+rp(tot)+'</b></div><div class="mu">Total terkumpul pada periode ini</div></div>';
 h+='<button class="btn" onclick="rwWA()">Kirim laporan via WhatsApp</button>';
-h+=L.map(function(k){return '<div class="card"><b>'+esc(k.nama)+'</b><div class="mu">'+(HASIL[k.hasil]||'')+(k.jumlah?' &middot; '+rp(k.jumlah):'')+'</div><div class="mu">'+esc(k.waktu)+(a?' &middot; '+esc(k.petugas):'')+'</div>'+(k.catatan?'<div class="mu">&ldquo;'+esc(k.catatan)+'&rdquo;</div>':'')+(k.foto?'<a class="mu" target="_blank" href="'+esc(k.foto)+'">&#128247; foto</a> ':'')+(k.lat?'<a class="mu" target="_blank" href="https://www.google.com/maps?q='+esc(k.lat)+','+esc(k.lng)+'">&#128205; lokasi</a>':'')+'</div>'}).join('')||'<p class="mu">Belum ada laporan pada periode ini.</p>';
+h+=L.map(function(k){return '<div class="card"><b>'+esc(k.nama)+'</b><div class="mu">'+(HASIL[k.hasil]||'')+(k.jumlah?' &middot; '+rp(k.jumlah):'')+(k.janji?' &middot; janji '+k.janji.slice(8)+'/'+k.janji.slice(5,7):'')+'</div><div class="mu">'+esc(k.waktu)+(a?' &middot; '+esc(k.petugas):'')+'</div>'+(k.catatan?'<div class="mu">&ldquo;'+esc(k.catatan)+'&rdquo;</div>':'')+(k.foto?'<a class="mu" target="_blank" href="'+esc(k.foto)+'">&#128247; foto</a> ':'')+(k.lat?'<a class="mu" target="_blank" href="https://www.google.com/maps?q='+esc(k.lat)+','+esc(k.lng)+'">&#128205; lokasi</a>':'')+'</div>'}).join('')||'<p class="mu">Belum ada laporan pada periode ini.</p>';
 $('#main').innerHTML=h;
 }
 function rwWA(){
@@ -153,7 +193,7 @@ t+='\nJumlah kunjungan: '+L.length+'\nTerkumpul: '+rp(tot)+'\n\n*Ringkasan hasil
 for(k in r){t+='- '+(HASIL[k]||k)+': '+r[k]+'\n'}
 if(rwMode=='harian'){
 t+='\n*Rincian*\n';
-L.slice().reverse().forEach(function(x,j){t+=(j+1)+'. '+x.nama+(a?' ('+x.petugas+')':'')+' - '+(HASIL[x.hasil]||'')+(x.jumlah?' - '+rp(x.jumlah):'')+' ('+x.waktu.slice(11)+')\n'});
+L.slice().reverse().forEach(function(x,j){t+=(j+1)+'. '+x.nama+(a?' ('+x.petugas+')':'')+' - '+(HASIL[x.hasil]||'')+(x.jumlah?' - '+rp(x.jumlah):'')+(x.janji?' - janji '+x.janji.slice(8)+'/'+x.janji.slice(5,7):'')+' ('+x.waktu.slice(11)+')\n'});
 }else{
 L.forEach(function(x){g[x.tgl]=g[x.tgl]||{n:0,j:0};g[x.tgl].n++;g[x.tgl].j+=Number(x.jumlah)||0});
 t+='\n*Rekap per hari*\n';
