@@ -28,7 +28,7 @@ window.addEventListener('error',function(e){t('<b style="color:#b00">Kesalahan: 
 </script>
 <script>
 // >>> GANTI dengan URL deployment Apps Script Anda (yang berakhiran /exec) <<<
-const API='https://script.google.com/macros/s/AKfycbymlSzBuqnEfI_3t4aQSIUgsrg1cdz2yNI4wazBHK5EHK7bXll3bTZr59TkvI2Qx1mF/exec';
+const API='https://script.google.com/macros/s/ISI_ID_DEPLOYMENT_ANDA/exec';
 
 const $=s=>document.querySelector(s),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -127,22 +127,41 @@ if(b!==c)return e.textContent='Ulangi password baru tidak sama';
 $('#pb').disabled=true;$('#pb').textContent='Menyimpan...';
 try{await rpc('gantiPassword',TK,a,b);e.className='ok';e.textContent='Password berhasil diganti';setTimeout(tutup,1500)}
 catch(x){e.textContent=x.message;$('#pb').disabled=false;$('#pb').textContent='Simpan password'}
-}const WA_TUJUAN='';   // opsional: isi nomor WA tujuan, contoh '6281234567890'. Kosong = pilih kontak sendiri let RW=[],rwMode='harian',rwTgl='',rwBln=''; function hariIni(){var d=new Date(),p=function(n){return n<10?'0'+n:''+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())} function riwayat(R){RW=R;if(!rwTgl){rwTgl=hariIni();rwBln=rwTgl.slice(0,7)}rwTampil()} function rwData(){return RW.filter(function(k){return rwMode=='harian'?k.tgl==rwTgl:k.bln==rwBln})} function rwTampil(){ var L=rwData(),a=U.role=='admin',tot=0,i,h=''; for(i=0;i<L.length;i++){tot+=Number(L[i].jumlah)||0} h+='<div class="chips"><button class="chip '+(rwMode=='harian'?'on':'')+'" onclick="rwMode=\'harian\';rwTampil()">Harian</button><button class="chip '+(rwMode=='bulanan'?'on':'')+'" onclick="rwMode=\'bulanan\';rwTampil()">Bulanan</button></div>'; h+=rwMode=='harian'?'<input type="date" value="'+rwTgl+'" onchange="rwTgl=this.value||rwTgl;rwTampil()">':'<input type="month" value="'+rwBln+'" onchange="rwBln=this.value||rwBln;rwTampil()">'; h+='<div class="card"><div class="row"><b>'+L.length+' kunjungan</b><b>'+rp(tot)+'</b></div><div class="mu">Total terkumpul pada periode ini</div></div>'; h+='<button class="btn" onclick="rwWA()">Kirim laporan via WhatsApp</button>'; h+=L.map(function(k){return '<div class="card"><b>'+esc(k.nama)+'</b><div class="mu">'+(HASIL[k.hasil]||'')+(k.jumlah?' &middot; '+rp(k.jumlah):'')+'</div><div class="mu">'+esc(k.waktu)+(a?' &middot; '+esc(k.petugas):'')+'</div>'+(k.catatan?'<div class="mu">&ldquo;'+esc(k.catatan)+'&rdquo;</div>':'')+(k.foto?'<a class="mu" target="_blank" href="'+esc(k.foto)+'">&#128247; foto</a> ':'')+(k.lat?'<a class="mu" target="_blank" href="https://www.google.com/maps?q='+esc(k.lat)+','+esc(k.lng)+'">&#128205; lokasi</a>':'')+'</div>'}).join('')||'<p class="mu">Belum ada laporan pada periode ini.</p>'; $('#main').innerHTML=h; } function rwWA(){ var L=rwData(),a=U.role=='admin',tot=0,r={},g={},i,k,t,BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']; if(!L.length){alert('Belum ada kunjungan pada periode ini');return} for(i=0;i<L.length;i++){tot+=Number(L[i].jumlah)||0;r[L[i].hasil]=(r[L[i].hasil]||0)+1} t='*LAPORAN KUNJUNGAN PENAGIHAN*
-'+(a?'Semua petugas':'Petugas: '+U.nama)+'
-'; t+=rwMode=='harian'?'Tanggal: '+rwTgl.slice(8)+'/'+rwTgl.slice(5,7)+'/'+rwTgl.slice(0,4):'Bulan: '+BLN[+rwBln.slice(5,7)-1]+' '+rwBln.slice(0,4); t+='
-Jumlah kunjungan: '+L.length+'
-Terkumpul: '+rp(tot)+'
-
-*Ringkasan hasil*
-'; for(k in r){t+='- '+(HASIL[k]||k)+': '+r[k]+'
-'} if(rwMode=='harian'){ t+='
-*Rincian*
-'; L.slice().reverse().forEach(function(x,j){t+=(j+1)+'. '+x.nama+(a?' ('+x.petugas+')':'')+' - '+(HASIL[x.hasil]||'')+(x.jumlah?' - '+rp(x.jumlah):'')+' ('+x.waktu.slice(11)+')
-'}); }else{ L.forEach(function(x){g[x.tgl]=g[x.tgl]||{n:0,j:0};g[x.tgl].n++;g[x.tgl].j+=Number(x.jumlah)||0}); t+='
-*Rekap per hari*
-'; Object.keys(g).sort().forEach(function(d){t+=d.slice(8)+'/'+d.slice(5,7)+': '+g[d].n+' kunjungan'+(g[d].j?', '+rp(g[d].j):'')+'
-'}); } if(t.length>3500)t=t.slice(0,3500)+'
-...'; window.open('https://wa.me/'+WA_TUJUAN+'?text='+encodeURIComponent(t),'_blank'); } function riwayatLama(R){$('#main').innerHTML=R.map(k=>`<div class="card"><b>${esc(k.nama)}</b><div class="mu">${HASIL[k.hasil]||''}${k.jumlah?' &middot; '+rp(k.jumlah):''}</div><div class="mu">${esc(k.waktu)}${U.role=='admin'?' &middot; '+esc(k.petugas):''}</div>${k.catatan?`<div class="mu">&ldquo;${esc(k.catatan)}&rdquo;</div>`:''}${k.foto?`<a class="mu" target="_blank" href="${esc(k.foto)}">&#128247; foto</a> `:''}${k.lat?`<a class="mu" target="_blank" href="https://www.google.com/maps?q=${esc(k.lat)},${esc(k.lng)}">&#128205; lokasi</a>`:''}</div>`).join('')||'<p class="mu">Belum ada laporan.</p>'}
+}
+const WA_TUJUAN='';
+var RW=[],rwMode='harian',rwTgl='',rwBln='';
+function hariIni(){var d=new Date(),p=function(n){return n<10?'0'+n:''+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function riwayat(R){RW=R;if(!rwTgl){rwTgl=hariIni();rwBln=rwTgl.slice(0,7)}rwTampil()}
+function rwData(){return RW.filter(function(k){return rwMode=='harian'?k.tgl==rwTgl:k.bln==rwBln})}
+function rwTampil(){
+var L=rwData(),a=U.role=='admin',tot=0,i,h='';
+for(i=0;i<L.length;i++){tot+=Number(L[i].jumlah)||0}
+h+='<div class="chips"><button class="chip '+(rwMode=='harian'?'on':'')+'" onclick="rwMode=\'harian\';rwTampil()">Harian</button><button class="chip '+(rwMode=='bulanan'?'on':'')+'" onclick="rwMode=\'bulanan\';rwTampil()">Bulanan</button></div>';
+h+=rwMode=='harian'?'<input type="date" value="'+rwTgl+'" onchange="rwTgl=this.value||rwTgl;rwTampil()">':'<input type="month" value="'+rwBln+'" onchange="rwBln=this.value||rwBln;rwTampil()">';
+h+='<div class="card"><div class="row"><b>'+L.length+' kunjungan</b><b>'+rp(tot)+'</b></div><div class="mu">Total terkumpul pada periode ini</div></div>';
+h+='<button class="btn" onclick="rwWA()">Kirim laporan via WhatsApp</button>';
+h+=L.map(function(k){return '<div class="card"><b>'+esc(k.nama)+'</b><div class="mu">'+(HASIL[k.hasil]||'')+(k.jumlah?' &middot; '+rp(k.jumlah):'')+'</div><div class="mu">'+esc(k.waktu)+(a?' &middot; '+esc(k.petugas):'')+'</div>'+(k.catatan?'<div class="mu">&ldquo;'+esc(k.catatan)+'&rdquo;</div>':'')+(k.foto?'<a class="mu" target="_blank" href="'+esc(k.foto)+'">&#128247; foto</a> ':'')+(k.lat?'<a class="mu" target="_blank" href="https://www.google.com/maps?q='+esc(k.lat)+','+esc(k.lng)+'">&#128205; lokasi</a>':'')+'</div>'}).join('')||'<p class="mu">Belum ada laporan pada periode ini.</p>';
+$('#main').innerHTML=h;
+}
+function rwWA(){
+var L=rwData(),a=U.role=='admin',tot=0,r={},g={},i,k,t,BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+if(!L.length){alert('Belum ada kunjungan pada periode ini');return}
+for(i=0;i<L.length;i++){tot+=Number(L[i].jumlah)||0;r[L[i].hasil]=(r[L[i].hasil]||0)+1}
+t='*LAPORAN KUNJUNGAN PENAGIHAN*\n'+(a?'Semua petugas':'Petugas: '+U.nama)+'\n';
+t+=rwMode=='harian'?'Tanggal: '+rwTgl.slice(8)+'/'+rwTgl.slice(5,7)+'/'+rwTgl.slice(0,4):'Bulan: '+BLN[+rwBln.slice(5,7)-1]+' '+rwBln.slice(0,4);
+t+='\nJumlah kunjungan: '+L.length+'\nTerkumpul: '+rp(tot)+'\n\n*Ringkasan hasil*\n';
+for(k in r){t+='- '+(HASIL[k]||k)+': '+r[k]+'\n'}
+if(rwMode=='harian'){
+t+='\n*Rincian*\n';
+L.slice().reverse().forEach(function(x,j){t+=(j+1)+'. '+x.nama+(a?' ('+x.petugas+')':'')+' - '+(HASIL[x.hasil]||'')+(x.jumlah?' - '+rp(x.jumlah):'')+' ('+x.waktu.slice(11)+')\n'});
+}else{
+L.forEach(function(x){g[x.tgl]=g[x.tgl]||{n:0,j:0};g[x.tgl].n++;g[x.tgl].j+=Number(x.jumlah)||0});
+t+='\n*Rekap per hari*\n';
+Object.keys(g).sort().forEach(function(d){t+=d.slice(8)+'/'+d.slice(5,7)+': '+g[d].n+' kunjungan'+(g[d].j?', '+rp(g[d].j):'')+'\n'});
+}
+if(t.length>3500)t=t.slice(0,3500)+'\n...';
+window.open('https://wa.me/'+WA_TUJUAN+'?text='+encodeURIComponent(t),'_blank');
+}
 function rekap(R){$('#main').innerHTML=R.map(r=>`<div class="card"><div class="row"><b>${esc(r.petugas)}</b><b>${r.sudah}/${r.total}</b></div><div class="bar"><i style="width:${Math.round(r.sudah*100/r.total)}%"></i></div><div class="mu">Belum dikunjungi: ${r.total-r.sudah} &middot; Terkumpul ${rp(r.terkumpul)} dari target ${rp(r.target)}</div></div>`).join('')}
 boot();
 </script>
