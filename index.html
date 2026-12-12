@@ -1,18 +1,4 @@
-<!doctype html><html lang="id"><head><link rel="manifest" href="/penagihan/manifest.json">
-
-<meta name="theme-color" content="#075E45">
-
-<meta name="mobile-web-app-capable" content="yes">
-
-<meta name="apple-mobile-web-app-capable" content="yes">
-
-<meta name="apple-mobile-web-app-title" content="Penagihan">
-
-<link rel="icon" type="image/png"
-href="/penagihan/icon-192.png">
-
-<link rel="apple-touch-icon"
-href="/penagihan/icon-192.png"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f766e"><title>Penagihan</title>
 <style>
 :root{--bg:#f3f6fa;--card:#fff;--tx:#0f172a;--mu:#64748b;--pr:#0f766e;--prs:#ccfbf1;--ok:#16a34a;--bad:#dc2626;--bd:#e6ebf2;--seg:#e9eef5;--sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06)}
@@ -106,6 +92,8 @@ nav button.on::before{content:"";position:absolute;top:0;left:28%;right:28%;heig
 .shut{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.35);cursor:pointer;padding:0}.shut:active{background:#fff}
 .cl{color:#fff;font-size:12px;text-align:center;position:absolute;bottom:calc(118px + env(safe-area-inset-bottom));left:0;right:0;opacity:.85}
 .rw[data-ubah]{cursor:pointer}
+.sp.w{width:18px;height:18px;border-width:2.5px;border-color:rgba(255,255,255,.4);border-top-color:#fff}
+.hero .hr{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:13px}.hero .hr span{opacity:.95}.hero .hr b{font-size:15px;margin-left:2px}
 </style></head><body><div id="root"><p class="boot">Memuat aplikasi...</p></div><div id="sheet"></div><div id="toast"></div>
 <script>window.addEventListener('error',function(e){var r=document.getElementById('root');if(r)r.insertAdjacentHTML('beforeend','<p style="padding:0 24px;color:#b00"><b>Kesalahan: '+e.message+'</b></p>')})</script>
 <script src="config.js"></script>
@@ -155,12 +143,17 @@ function show(h,noanim){var m=$('#main');if(!m)return;m.innerHTML=h;if(!noanim){
 function loading(){return '<div class="ld"><div class="sp"></div>Memuat&hellip;</div>'}
 function head(t,s,r){return '<div class="ph"><div><h1>'+t+'</h1>'+(s?'<div class="mu">'+s+'</div>':'')+'</div>'+(r||'')+'</div>'}
 function tgl2(t){return t.slice(8)+'/'+t.slice(5,7)}
+function fmtTgl(t){return t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4)}
 function boot(){TK&&U?app():loginView()}
 /* ---------- login & kerangka ---------- */
 function pwField(id,ph,ac,ev){return '<div class="pwb"><input id="'+id+'" type="password" placeholder="'+ph+'" autocomplete="'+ac+'"'+(ev||'')+'><button type="button" class="eye" onclick="togPw(this)" aria-label="Tampilkan password">'+ic('eye',20)+'</button></div>'}
 function togPw(b){var i=b.parentNode.querySelector('input'),s=i.type=='password';i.type=s?'text':'password';b.innerHTML=ic(s?'eyeoff':'eye',20);b.setAttribute('aria-label',s?'Sembunyikan password':'Tampilkan password')}
 function loginView(){$('#root').innerHTML='<div class="lg"><div class="box"><div class="logo">'+ic('cash',30)+'</div><h1 style="font-size:24px">Penagihan</h1><p class="mu" style="margin:4px 0 14px">KSPPS Tabassum Assholach Jatim</p><input id="un" placeholder="Username" autocapitalize="none" autocomplete="username">'+pwField('pw','Password','current-password',' onkeydown="if(event.key==\'Enter\')login()"')+'<button class="btn" id="lb" onclick="login()">Masuk</button><p id="err" class="bad" style="margin:6px 0 0"></p></div></div>'}
-async function login(){$('#lb').disabled=true;$('#err').textContent='';try{var r=await rpc('login',$('#un').value,$('#pw').value);TK=r.token;U=r;try{localStorage.setItem('tk',TK);localStorage.setItem('u',JSON.stringify(U))}catch(e){}app()}catch(e){$('#err').textContent=e.message;$('#lb').disabled=false}}
+async function login(){
+ var b=$('#lb'),u=$('#un'),w=$('#pw');b.disabled=true;u.disabled=true;w.disabled=true;b.innerHTML='<span class="sp w"></span>Memuat...';$('#err').textContent='';
+ try{var r=await rpc('login',u.value,w.value);TK=r.token;U=r;try{localStorage.setItem('tk',TK);localStorage.setItem('u',JSON.stringify(U))}catch(e){}app()}
+ catch(e){$('#err').textContent=e.message;b.disabled=false;u.disabled=false;w.disabled=false;b.textContent='Masuk'}
+}
 function logout(){TK='';U=null;try{localStorage.clear()}catch(e){}loginView()}
 function navHtml(){var a=U.role=='admin',L=a?[['dasbor','Dasbor','grid'],['tagihan','Tagihan','list'],['rekap','Rekap','chart'],['petugas','Petugas','users']]:[['dasbor','Dasbor','grid'],['tagihan','Tagihan','list'],['riwayat','Riwayat','clock']];
  return '<nav><div class="in">'+L.map(function(x){return '<button data-t="'+x[0]+'" onclick="go(\''+x[0]+'\')"><span class="pill">'+ic(x[2],22)+'</span>'+x[1]+'</button>'}).join('')+'</div></nav>'}
@@ -198,8 +191,7 @@ function vDasbor(d){
  if(d.total>0&&d.belum==0)al.push(['ok','check','Semua tagihan sudah dikunjungi bulan ini. Kerja bagus!']);
  h+=head('Dasbor',(a?'Semua petugas':'Halo, '+esc(d.nama))+' &middot; '+esc(d.tanggal));
  for(i=0;i<al.length;i++)h+='<div class="al '+al[i][0]+'">'+ic(al[i][1],18)+'<span>'+al[i][2]+'</span></div>';
- h+='<div class="hero"><div class="row"><span>Kunjungan bulan ini</span><b>'+pct+'%</b></div><div class="big">'+d.sudah+'<small>dari '+d.total+' nasabah</small></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
- h+='<div class="tiles">'+tile('check','g','Sudah dikunjungi',d.sudah,'sudah')+tile('list','o','Belum dikunjungi',d.belum,'belum')+tile('users','b','Kunjungan hari ini',d.hari.kunjungan,'hari')+tile('cash','t','Terkumpul hari ini',rp(d.hari.terkumpul),'hari')+'</div>';
+ h+='<div class="hero"><div class="row"><span>Kunjungan bulan ini</span><b>'+pct+'%</b></div><div class="big">'+d.sudah+'<small>dari '+d.total+' nasabah</small></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="hr"><span>Belum dikunjungi: <b>'+d.belum+'</b></span><span>Terkumpul: <b>'+rp(d.bulan.terkumpul)+'</b></span></div></div>';
  var hh='';for(k in d.hari.hasil)hh+='<div class="row" style="margin-top:8px"><span class="who"><span class="chp" style="margin:0"><i style="background:'+(HCOL[k]||'#94a3b8')+'"></i>'+(HASIL[k]||esc(k))+'</span></span><b>'+d.hari.hasil[k]+'</b></div>';
  if(hh)h+='<div class="card"><b>Hasil kunjungan hari ini</b>'+hh+'</div>';
  h+='<div class="card"><div class="row"><b>Terkumpul bulan ini</b><b>'+pt+'%</b></div><div class="bar"><i style="width:'+pt+'%"></i></div><div class="mu" style="margin-top:8px">'+rp(d.bulan.terkumpul)+' dari target '+rp(d.bulan.target)+'</div></div>';
@@ -230,7 +222,7 @@ function items(){
   if(fPet&&x.petugas!=fPet)continue;
   ok=(filter=='all')||((filter=='sudah')==!!x.hasil);if(!ok)continue;
   if([x.nama,x.alamat,x.kel,x.kec].join(' ').toLowerCase().indexOf(s)<0)continue;
-  h+='<div class="card it" data-rek="'+esc(x.rek)+'"><div class="row"><b>'+esc(x.nama)+'</b><span class="tag k'+x.kol+'">Kol '+x.kol+'</span></div><div class="mu">'+esc(x.alamat)+(x.kec?', '+esc(x.kec):'')+'</div><div class="row" style="margin-top:8px"><b class="amt">'+rp(x.kewajiban)+'</b><span class="mu">'+x.hari+' hari'+(a?' &middot; '+esc(x.petugas||'-'):'')+'</span></div>'+(x.hasil?'<div class="okb">'+ic('check',15)+(HASIL[x.hasil]||'')+'</div>':'')+'</div>';
+  h+='<div class="card it" data-rek="'+esc(x.rek)+'"><div class="row"><b>'+esc(x.nama)+'</b><span class="tag k'+x.kol+'">Kol '+x.kol+'</span></div><div class="mu">'+esc(x.alamat)+(x.kec?', '+esc(x.kec):'')+'</div><div class="row" style="margin-top:8px"><b class="amt">'+rp(x.kewajiban)+'</b><span class="mu">'+x.hari+' hari'+(a?' &middot; '+esc(x.petugas||'-'):'')+'</span></div>'+(x.hasil?'<div class="okb">'+ic('check',15)+(HASIL[x.hasil]||'')+(x.hasil=='bayar'||x.hasil=='sebagian'?' &middot; '+rp(x.jml):'')+(x.hasil=='janji'&&x.janji?' &middot; janji '+fmtTgl(x.janji):'')+'</div>'+(x.waktu?'<div class="mu" style="margin-top:2px">Dikunjungi '+fmtTgl(x.waktu)+' pukul '+x.waktu.slice(11,16)+'</div>':''):'')+'</div>';
  }
  $('#items').innerHTML=h||'<div class="ld">Tidak ada data.</div>';
 }
@@ -304,7 +296,7 @@ function rwWA(){
  toast('Menyiapkan laporan...');
  buatLaporan().then(function(r){
   RPT=r;
-  $('#sheet').innerHTML='<div class="panel"><div class="row"><h3>Laporan siap dikirim</h3><button class="ib2" data-act="tutup" aria-label="Tutup">'+ic('x',18)+'</button></div><p class="mu" style="margin:6px 0 10px">Laporan berupa gambar sehingga isinya tidak bisa diubah. Pilih <b>Kirim ke WhatsApp</b> lalu pilih kontak atau grup tujuan.</p><img class="pv" src="'+r.url+'" alt="Laporan"><button class="btn" onclick="bagikanLaporan()">'+ic('chat',18)+'Kirim ke WhatsApp</button><button class="btn s" onclick="simpanGambar()">'+ic('download',18)+'Simpan gambar</button></div>';
+  $('#sheet').innerHTML='<div class="panel"><div class="row"><h3>Laporan siap dikirim</h3><button class="ib2" data-act="tutup" aria-label="Tutup">'+ic('x',18)+'</button></div><p class="mu" style="margin:6px 0 10px">Laporan berupa gambar sehingga isinya tidak bisa diubah. Pilih <b>Kirim ke WhatsApp</b> lalu pilih kontak atau grup tujuan.</p>'+r.pages.map(function(g,i){return (r.pages.length>1?'<div class="mu" style="margin:8px 0 4px">Halaman '+(i+1)+' dari '+r.pages.length+'</div>':'')+'<img class="pv" src="'+g.url+'" alt="Laporan halaman '+(i+1)+'" style="margin-bottom:6px">'}).join('')+'<button class="btn" onclick="bagikanLaporan()">'+ic('chat',18)+'Kirim ke WhatsApp</button><button class="btn s" onclick="simpanGambar()">'+ic('download',18)+'Simpan gambar</button></div>';
   $('#sheet').style.display='flex';
  }).catch(function(e){toast('Gagal membuat laporan: '+e.message)});
 }
@@ -418,8 +410,8 @@ function wrapTxt(c,t,w){var o=[],l='',a=String(t).split(' '),i;for(i=0;i<a.lengt
 function loadImg(src){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
 function tglPanjang(iso){try{return new Date(iso+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return iso}}
 async function buatLaporan(){
- var L=rwData().slice().reverse(),harian=rwMode=='harian',W=1080,P=56,IW=W-2*P,tot=0,jj=0,cnt={},days={},i,k;
- for(i=0;i<L.length;i++){var x=L[i];tot+=Number(x.jumlah)||0;if(x.hasil=='janji')jj++;cnt[x.hasil]=(cnt[x.hasil]||0)+1;var d=days[x.tgl]=days[x.tgl]||{n:0,j:0};d.n++;d.j+=Number(x.jumlah)||0}
+ var L=rwData().slice().reverse(),harian=rwMode=='harian',W=1080,PH=1920,P=56,IW=W-2*P,LIM=PH-96,SIG=230,tot=0,cnt={},sum={},days={},i;
+ for(i=0;i<L.length;i++){var x=L[i],j=Number(x.jumlah)||0;tot+=j;cnt[x.hasil]=(cnt[x.hasil]||0)+1;sum[x.hasil]=(sum[x.hasil]||0)+j;var d=days[x.tgl]=days[x.tgl]||{n:0,j:0};d.n++;d.j+=j}
  var dk=Object.keys(days).sort(),hk=Object.keys(HASIL).filter(function(h){return cnt[h]});
  var BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
  var periode=harian?tglPanjang(rwTgl):BLN[+rwBln.slice(5,7)-1]+' '+rwBln.slice(0,4);
@@ -427,10 +419,10 @@ async function buatLaporan(){
  var nomor='LKP/'+(harian?rwTgl.replace(/-/g,''):rwBln.replace('-',''))+'/'+ini;
  var cetak=new Date().toLocaleString('id-ID',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
  var foto=U.foto?await loadImg(U.foto):null;
- function render(c){
-  var y=0,g=c.createLinearGradient(0,0,W,210);g.addColorStop(0,'#0f766e');g.addColorStop(1,'#0e7490');
-  c.fillStyle=g;c.fillRect(0,0,W,210);c.fillStyle='rgba(255,255,255,.09)';c.beginPath();c.arc(W-30,10,180,0,7);c.fill();
-  c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#fff';
+ var pages=[],c,y,tbl=null;
+ function band(h){var g=c.createLinearGradient(0,0,W,h);g.addColorStop(0,'#0f766e');g.addColorStop(1,'#0e7490');c.fillStyle=g;c.fillRect(0,0,W,h);c.fillStyle='rgba(255,255,255,.09)';c.beginPath();c.arc(W-30,10,h*.85,0,7);c.fill()}
+ function hdrFull(){
+  band(210);c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#fff';
   c.font='600 21px '+FF;c.fillText('KSPPS TABASSUM ASSHOLACH JATIM',P,64);
   c.font='800 43px '+FF;c.fillText('LAPORAN KUNJUNGAN PENAGIHAN',P,122);
   c.font='500 25px '+FF;c.fillText(harian?'Laporan Harian':'Laporan Bulanan',P,164);
@@ -439,56 +431,72 @@ async function buatLaporan(){
   if(foto){var s=Math.min(foto.width,foto.height);c.drawImage(foto,(foto.width-s)/2,(foto.height-s)/2,s,s,W-P-92,59,92,92)}
   else{c.fillStyle='#ccfbf1';c.fillRect(W-P-92,59,92,92);c.fillStyle='#0f766e';c.font='700 44px '+FF;c.textAlign='center';c.fillText(String(U.nama).charAt(0).toUpperCase(),W-P-46,121)}
   c.restore();c.textAlign='left';
-  y=210+32;
-  rrect(c,P,y,IW,152,16);c.fillStyle='#f8fafc';c.fill();c.strokeStyle='#e2e8f0';c.lineWidth=2;c.stroke();
+  var by=242;rrect(c,P,by,IW,152,16);c.fillStyle='#f8fafc';c.fill();c.strokeStyle='#e2e8f0';c.lineWidth=2;c.stroke();
   var cx=[P+28,P+IW/2+10],inf=[['NAMA PETUGAS',U.nama],['DICETAK PADA',cetak],['PERIODE',periode],['NO. DOKUMEN',nomor]];
-  for(i=0;i<4;i++){var xx=cx[i%2],yy=y+(i<2?38:104);c.fillStyle='#64748b';c.font='600 17px '+FF;c.fillText(inf[i][0],xx,yy);c.fillStyle='#0f172a';c.font='700 24px '+FF;c.fillText(fitTxt(c,inf[i][1],IW/2-50),xx,yy+30)}
-  y+=152+26;
-  var bw=(IW-40)/3,bx=[['KUNJUNGAN',String(L.length),'kali kunjungan','#1d4ed8','#dbeafe'],['TERKUMPUL',rp(tot),'total pembayaran','#15803d','#dcfce7'],['JANJI BAYAR',String(jj),'nasabah berjanji','#b45309','#fef3c7']];
-  for(i=0;i<3;i++){var bX=P+i*(bw+20);rrect(c,bX,y,bw,128,16);c.fillStyle=bx[i][4];c.fill();c.fillStyle=bx[i][3];c.font='700 17px '+FF;c.fillText(bx[i][0],bX+22,y+36);c.font='800 '+(i==1?'33':'44')+'px '+FF;c.fillText(fitTxt(c,bx[i][1],bw-40),bX+22,y+84);c.font='500 17px '+FF;c.fillText(bx[i][2],bX+22,y+112)}
-  y+=128+40;
-  function judul(t){c.fillStyle='#0f766e';c.fillRect(P,y-26,8,34);c.fillStyle='#0f172a';c.font='800 27px '+FF;c.fillText(t,P+22,y);y+=24}
-  function thead(cols){c.fillStyle='#e6f4f1';c.fillRect(P,y,IW,50);c.fillStyle='#0f766e';c.font='700 18px '+FF;cols.forEach(function(q){c.textAlign=q[2]||'left';c.fillText(q[0],q[1],y+32)});c.textAlign='left';y+=50}
-  function garis(h,z){if(z){c.fillStyle='#f8fafc';c.fillRect(P,y,IW,h)}c.fillStyle='#e5e7eb';c.fillRect(P,y+h-1,IW,1)}
-  judul('Ringkasan Hasil Kunjungan');y+=6;
-  thead([['HASIL',P+18],['JUMLAH',P+IW-250,'right'],['PERSEN',P+IW-18,'right']]);
-  hk.forEach(function(h,n){garis(52,n%2);c.fillStyle=HCOL[h];c.beginPath();c.arc(P+28,y+26,8,0,7);c.fill();c.fillStyle='#0f172a';c.font='500 22px '+FF;c.fillText(HASIL[h],P+48,y+34);c.textAlign='right';c.fillText(String(cnt[h]),P+IW-250,y+34);c.fillText(Math.round(cnt[h]*100/L.length)+'%',P+IW-18,y+34);c.textAlign='left';y+=52});
-  c.fillStyle='#f1f5f9';c.fillRect(P,y,IW,52);c.fillStyle='#0f172a';c.font='800 22px '+FF;c.fillText('Total',P+18,y+34);c.textAlign='right';c.fillText(String(L.length),P+IW-250,y+34);c.fillText('100%',P+IW-18,y+34);c.textAlign='left';y+=52+44;
-  if(harian){
-   judul('Rincian Kunjungan');y+=6;
-   thead([['NO',P+18],['NASABAH',P+76],['HASIL',P+400],['JUMLAH',P+IW-130,'right'],['JAM',P+IW-18,'right']]);
-   L.forEach(function(q,n){garis(58,n%2);c.fillStyle='#64748b';c.font='500 21px '+FF;c.fillText(String(n+1),P+18,y+37);c.fillStyle='#0f172a';c.font='600 22px '+FF;c.fillText(fitTxt(c,q.nama,310),P+76,y+37);
-    c.fillStyle=HCOL[q.hasil]||'#94a3b8';c.beginPath();c.arc(P+410,y+29,7,0,7);c.fill();c.fillStyle='#0f172a';c.font='500 20px '+FF;c.fillText(fitTxt(c,(HASIL[q.hasil]||'')+(q.janji?' ('+tgl2(q.janji)+')':''),250),P+426,y+36);
-    c.textAlign='right';c.font='600 21px '+FF;c.fillText(q.jumlah?rp(q.jumlah):'-',P+IW-130,y+37);c.fillStyle='#64748b';c.font='500 21px '+FF;c.fillText(q.waktu.slice(11),P+IW-18,y+37);c.textAlign='left';y+=58});
-  }else{
-   judul('Rekap per Hari');y+=6;
-   thead([['TANGGAL',P+18],['KUNJUNGAN',P+IW-300,'right'],['TERKUMPUL',P+IW-18,'right']]);
-   dk.forEach(function(t,n){garis(54,n%2);c.fillStyle='#0f172a';c.font='600 22px '+FF;c.fillText(tglPanjang(t).replace(/^(\w+), 0?/,'$1, '),P+18,y+35);c.textAlign='right';c.font='500 22px '+FF;c.fillText(days[t].n+' kali',P+IW-300,y+35);c.fillText(days[t].j?rp(days[t].j):'-',P+IW-18,y+35);c.textAlign='left';y+=54});
-   c.fillStyle='#f1f5f9';c.fillRect(P,y,IW,54);c.fillStyle='#0f172a';c.font='800 22px '+FF;c.fillText('Total',P+18,y+35);c.textAlign='right';c.fillText(L.length+' kali',P+IW-300,y+35);c.fillText(rp(tot),P+IW-18,y+35);c.textAlign='left';y+=54;
-  }
-  y+=50;
-  c.fillStyle='#64748b';c.font='500 19px '+FF;
-  var cat=wrapTxt(c,'Catatan: laporan ini dibuat otomatis oleh Aplikasi Penagihan KSPPS Tabassum Assholach Jatim berdasarkan data kunjungan yang tercatat pada sistem.',IW-420);
-  cat.forEach(function(t,n){c.fillText(t,P,y+24+n*28)});
-  var sx=W-P-340;c.fillStyle='#0f172a';c.font='500 22px '+FF;c.textAlign='center';c.fillText('Petugas Penagihan,',sx+170,y+22);
-  c.fillStyle='#0f172a';c.font='800 25px '+FF;c.fillText(fitTxt(c,U.nama,330),sx+170,y+150);c.fillStyle='#0f172a';c.fillRect(sx+10,y+160,320,2);
-  c.fillStyle='#64748b';c.font='500 18px '+FF;c.fillText(cetak,sx+170,y+190);c.textAlign='left';
-  y+=190+44;
-  c.fillStyle='#0f766e';c.fillRect(0,y,W,6);y+=6;c.fillStyle='#f1f5f9';c.fillRect(0,y,W,64);c.fillStyle='#64748b';c.font='600 18px '+FF;c.textAlign='center';c.fillText('KSPPS Tabassum Assholach Jatim  \u2022  Aplikasi Penagihan',W/2,y+39);c.textAlign='left';y+=64;
-  return y;
+  for(var n=0;n<4;n++){var xx=cx[n%2],yy=by+(n<2?38:104);c.fillStyle='#64748b';c.font='600 17px '+FF;c.fillText(inf[n][0],xx,yy);c.fillStyle='#0f172a';c.font='700 24px '+FF;c.fillText(fitTxt(c,inf[n][1],IW/2-50),xx,yy+30)}
+  return by+152+52;
  }
- var t=document.createElement('canvas');t.width=W;t.height=10;var H=render(t.getContext('2d'));
- var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);render(c);
- var blob=await new Promise(function(ok){cv.toBlob(ok,'image/png')});
- if(!blob)throw new Error('gambar gagal dibuat');
- return {blob:blob,url:URL.createObjectURL(blob),name:'Laporan-Kunjungan-'+nomor.replace(/\//g,'-')+'.png'};
+ function hdrMini(sub){
+  band(104);c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#fff';
+  c.font='800 30px '+FF;c.fillText('LAPORAN KUNJUNGAN PENAGIHAN',P,50);
+  c.font='500 19px '+FF;c.fillText(fitTxt(c,periode+'  \u2022  '+U.nama+(sub?'  \u2022  '+sub+' (lanjutan)':''),IW),P,82);
+  c.fillStyle='#facc15';c.fillRect(P,92,90,4);
+  return 104+34;
+ }
+ function thead(cols){c.fillStyle='#e6f4f1';c.fillRect(P,y,IW,50);c.fillStyle='#0f766e';c.font='700 18px '+FF;cols.forEach(function(q){c.textAlign=q[2]||'left';c.fillText(q[0],q[1],y+32)});c.textAlign='left';y+=50}
+ function newPage(first,sub){
+  var cv=document.createElement('canvas');cv.width=W;cv.height=PH;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,PH);pages.push(cv);
+  y=first?hdrFull():hdrMini(sub);if(!first&&tbl)thead(tbl.cols);
+ }
+ function garis(h,z){if(z){c.fillStyle='#f8fafc';c.fillRect(P,y,IW,h)}c.fillStyle='#e5e7eb';c.fillRect(P,y+h-1,IW,1)}
+ function section(title,cols){
+  tbl=null;if(y+24+6+50+2*54>LIM)newPage(false,title);
+  c.fillStyle='#0f766e';c.fillRect(P,y-26,8,34);c.fillStyle='#0f172a';c.font='800 27px '+FF;c.fillText(title,P+22,y);y+=30;
+  tbl={cols:cols,title:title};thead(cols);
+ }
+ function row(h,n,fn){if(y+h>LIM)newPage(false,tbl&&tbl.title);garis(h,n%2);fn();y+=h}
+ function total(h,fn){if(y+h>LIM)newPage(false,tbl&&tbl.title);c.fillStyle='#f1f5f9';c.fillRect(P,y,IW,h);c.fillStyle='#0f172a';c.font='800 22px '+FF;fn();c.textAlign='left';y+=h}
+ newPage(true);
+ section('Ringkasan Hasil Kunjungan',[['HASIL',P+18],['JUMLAH',P+IW-300,'right'],['PEMBAYARAN',P+IW-18,'right']]);
+ hk.forEach(function(h,n){row(46,n,function(){
+  c.fillStyle=HCOL[h];c.beginPath();c.arc(P+28,y+23,8,0,7);c.fill();c.fillStyle='#0f172a';c.font='500 22px '+FF;c.fillText(HASIL[h],P+48,y+31);
+  c.textAlign='right';c.fillText(String(cnt[h]),P+IW-300,y+31);c.fillText(sum[h]?rp(sum[h]):'-',P+IW-18,y+31);c.textAlign='left'})});
+ total(46,function(){c.fillText('Total',P+18,y+31);c.textAlign='right';c.fillText(String(L.length),P+IW-300,y+31);c.fillText(tot?rp(tot):'-',P+IW-18,y+31)});
+ y+=44;
+ if(harian){
+  section('Rincian Kunjungan',[['NO',P+18],['NASABAH',P+76],['HASIL',P+400],['JUMLAH',P+IW-130,'right'],['JAM',P+IW-18,'right']]);
+  L.forEach(function(q,n){row(52,n,function(){
+   c.fillStyle='#64748b';c.font='500 21px '+FF;c.fillText(String(n+1),P+18,y+34);c.fillStyle='#0f172a';c.font='600 22px '+FF;c.fillText(fitTxt(c,q.nama,310),P+76,y+34);
+   c.fillStyle=HCOL[q.hasil]||'#94a3b8';c.beginPath();c.arc(P+410,y+26,7,0,7);c.fill();c.fillStyle='#0f172a';c.font='500 20px '+FF;c.fillText(fitTxt(c,(HASIL[q.hasil]||'')+(q.janji?' ('+tgl2(q.janji)+')':''),250),P+426,y+33);
+   c.textAlign='right';c.font='600 21px '+FF;c.fillText(q.jumlah?rp(q.jumlah):'-',P+IW-130,y+34);c.fillStyle='#64748b';c.font='500 21px '+FF;c.fillText(q.waktu.slice(11),P+IW-18,y+34);c.textAlign='left'})});
+ }else{
+  section('Rekap per Hari',[['TANGGAL',P+18],['KUNJUNGAN',P+IW-300,'right'],['TERKUMPUL',P+IW-18,'right']]);
+  dk.forEach(function(t,n){row(50,n,function(){
+   c.fillStyle='#0f172a';c.font='600 22px '+FF;c.fillText(tglPanjang(t).replace(/^(\w+), 0?/,'$1, '),P+18,y+33);c.textAlign='right';c.font='500 22px '+FF;c.fillText(days[t].n+' kali',P+IW-300,y+33);c.fillText(days[t].j?rp(days[t].j):'-',P+IW-18,y+33);c.textAlign='left'})});
+  total(50,function(){c.fillText('Total',P+18,y+33);c.textAlign='right';c.fillText(L.length+' kali',P+IW-300,y+33);c.fillText(tot?rp(tot):'-',P+IW-18,y+33)});
+ }
+ tbl=null;
+ var sy=LIM-SIG;if(y>sy-10)newPage(false);
+ c.fillStyle='#64748b';c.font='500 19px '+FF;
+ wrapTxt(c,'Catatan: laporan ini dibuat otomatis oleh Aplikasi Penagihan KSPPS Tabassum Assholach Jatim berdasarkan data kunjungan yang tercatat pada sistem.',IW-420).forEach(function(t,n){c.fillText(t,P,sy+24+n*28)});
+ var sx=W-P-340;c.fillStyle='#0f172a';c.font='500 22px '+FF;c.textAlign='center';c.fillText('Petugas Penagihan,',sx+170,sy+22);
+ c.font='800 25px '+FF;c.fillText(fitTxt(c,U.nama,330),sx+170,sy+150);c.fillRect(sx+10,sy+160,320,2);
+ c.fillStyle='#64748b';c.font='500 18px '+FF;c.fillText(cetak,sx+170,sy+190);c.textAlign='left';
+ pages.forEach(function(cv,n){var g=cv.getContext('2d');g.fillStyle='#0f766e';g.fillRect(0,PH-70,W,6);g.fillStyle='#f1f5f9';g.fillRect(0,PH-64,W,64);g.fillStyle='#64748b';g.font='600 18px '+FF;g.textAlign='left';g.fillText('KSPPS Tabassum Assholach Jatim  \u2022  Aplikasi Penagihan',P,PH-24);g.textAlign='right';g.fillText('Halaman '+(n+1)+' dari '+pages.length,W-P,PH-24)});
+ var out=[],base='Laporan-Kunjungan-'+nomor.replace(/\//g,'-');
+ for(i=0;i<pages.length;i++){
+  var blob=await new Promise(function(ok){pages[i].toBlob(ok,'image/png')});
+  if(!blob)throw new Error('gambar gagal dibuat');
+  out.push({blob:blob,url:URL.createObjectURL(blob),name:base+(pages.length>1?'-'+(i+1):'')+'.png'});
+ }
+ return {pages:out};
 }
 async function bagikanLaporan(){
- if(!RPT)return;var f=new File([RPT.blob],RPT.name,{type:'image/png'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Laporan Kunjungan Penagihan'})}catch(e){if(e.name!='AbortError')toast('Gagal membagikan: '+e.message)}}
+ if(!RPT)return;var fs=RPT.pages.map(function(p){return new File([p.blob],p.name,{type:'image/png'})});
+ if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs,title:'Laporan Kunjungan Penagihan'})}catch(e){if(e.name!='AbortError')toast('Gagal membagikan: '+e.message)}}
  else{simpanGambar();toast('Gambar disimpan. Kirim lewat WhatsApp dari galeri.')}
 }
-function simpanGambar(){if(!RPT)return;var a=document.createElement('a');a.href=RPT.url;a.download=RPT.name;document.body.appendChild(a);a.click();a.remove()}
+function simpanGambar(){if(!RPT)return;RPT.pages.forEach(function(p,i){setTimeout(function(){var a=document.createElement('a');a.href=p.url;a.download=p.name;document.body.appendChild(a);a.click();a.remove()},i*500)})}
 /* ---------- profil & foto ---------- */
 function simpanU(){try{localStorage.setItem('u',JSON.stringify(U))}catch(e){}}
 function profil(){
