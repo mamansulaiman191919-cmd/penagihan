@@ -1,0 +1,121 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base target="_top"><title>Penagihan</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--pr:#0f766e;--ok:#16a34a;--bad:#dc2626;--bd:#e2e8f0}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#131c2e;--tx:#e5e7eb;--mu:#94a3b8;--bd:#223049}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+.wrap{max-width:720px;margin:auto;padding:12px 12px 90px}
+header{background:var(--pr);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.mu{color:var(--mu);font-size:13px}.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad)}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid var(--bd);border-radius:12px;font:inherit;background:var(--card);color:var(--tx)}
+.btn{display:block;width:100%;padding:13px;margin:8px 0;border:0;border-radius:12px;background:var(--pr);color:#fff;font:600 15px system-ui;text-align:center;text-decoration:none;cursor:pointer}
+.btn.s{background:none;color:var(--pr);border:1.5px solid var(--pr)}.ghost{background:none;border:0;color:inherit;font-size:15px;cursor:pointer}
+.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ok)}
+.chips{display:flex;gap:8px;margin:6px 0}.chip{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 16px;border-radius:99px;cursor:pointer}.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#e2e8f0;color:#334155}.k2,.k3{background:#fef3c7;color:#92400e}.k4{background:#fee2e2;color:#991b1b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.grid div{background:var(--bg);padding:10px;border-radius:12px;font-size:12px;color:var(--mu)}.grid b{display:block;font-size:15px;color:var(--tx)}
+.acts{display:flex;gap:8px}.acts .btn{margin:0}
+#sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:10}
+.panel{background:var(--card);width:100%;max-width:720px;margin:auto;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);z-index:6}
+nav button{flex:1;padding:14px;border:0;background:none;color:var(--mu);font:600 14px system-ui;cursor:pointer}nav button.on{color:var(--pr)}
+</style></head><body><div id="root"><p style="padding:20px;font-family:sans-serif">Memuat aplikasi...</p></div><div id="sheet" onclick="if(event.target==this)tutup()"></div>
+<script>
+(function(){var r=document.getElementById('root');function t(s){r.insertAdjacentHTML('beforeend','<p style="padding:0 20px;font-family:sans-serif">'+s+'</p>')}
+window.__t=t;
+window.addEventListener('error',function(e){t('<b style="color:#b00">Kesalahan: '+e.message+' (baris '+e.lineno+', kolom '+e.colno+')</b>')});})();
+</script>
+<script>
+// >>> GANTI dengan URL deployment Apps Script Anda (yang berakhiran /exec) <<<
+const API='https://script.google.com/macros/s/AKfycbymlSzBuqnEfI_3t4aQSIUgsrg1cdz2yNI4wazBHK5EHK7bXll3bTZr59TkvI2Qx1mF/exec';
+
+const $=s=>document.querySelector(s),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HASIL={bayar:'Bayar tunggakan penuh',sebagian:'Bayar sebagian',janji:'Janji bayar',tidak_ketemu:'Tidak bertemu',menolak:'Menolak / bermasalah'};
+let U,TK='',D=[],filter='all',cariQ='';
+try{TK=localStorage.getItem('tk')||'';U=JSON.parse(localStorage.getItem('u')||'null')}catch{}
+const rpc=(fn,...a)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})})
+  .then(r=>r.json())
+  .then(j=>{if(!j.ok){if(/Sesi habis/.test(j.error))loginView();throw new Error(j.error)}return j.data});
+function boot(){TK&&U?app():loginView()}
+function loginView(){$('#root').innerHTML=`<div class="wrap" style="padding-top:12vh"><div class="card"><h2 style="margin:0">Penagihan</h2><p class="mu">KSPPS Tabassum Assholach Jatim</p><input id="un" placeholder="Username" autocapitalize="none"><input id="pw" type="password" placeholder="Password" onkeydown="if(event.key=='Enter')login()"><button class="btn" id="lb" onclick="login()">Masuk</button><p id="err" class="bad"></p></div></div>`}
+async function login(){$('#lb').disabled=true;try{const r=await rpc('login',$('#un').value,$('#pw').value);TK=r.token;U=r;try{localStorage.setItem('tk',TK);localStorage.setItem('u',JSON.stringify(U))}catch{}app()}catch(e){$('#err').textContent=e.message;$('#lb').disabled=false}}
+function logout(){TK='';U=null;try{localStorage.clear()}catch{}loginView()}
+function app(){const a=U.role=='admin';$('#root').innerHTML=`<header><b>${esc(U.nama)}</b><button class="ghost" style="color:#fff" onclick="logout()">Keluar</button></header><div class="wrap" id="main"></div><nav><button data-t="tagihan" onclick="go('tagihan')">Tagihan</button><button data-t="riwayat" onclick="go('riwayat')">Riwayat</button>${a?'<button data-t="rekap" onclick="go(\'rekap\')">Rekap</button>':''}</nav>`;go('tagihan')}
+async function go(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('#main').innerHTML='<p class="mu">Memuat&hellip;</p>';
+ try{const r=await rpc(t,TK);if(t=='tagihan'){D=r;list()}else if(t=='riwayat')riwayat(r);else rekap(r)}catch(e){$('#main').innerHTML=`<p class="bad">${esc(e.message)}</p>`}}
+</script>
+<script>
+function list(){
+var s=0,i,c='',ch=[['all','Semua'],['belum','Belum'],['sudah','Sudah']];
+for(i=0;i<D.length;i++){if(D[i].hasil)s++}
+var p=D.length?Math.round(s*100/D.length):0;
+for(i=0;i<ch.length;i++){c+='<button class="chip '+(filter==ch[i][0]?'on':'')+'" data-f="'+ch[i][0]+'">'+ch[i][1]+'</button>'}
+$('#main').innerHTML='<div class="card"><div class="row"><b>Sudah dikunjungi bulan ini</b><b>'+s+'/'+D.length+'</b></div><div class="bar"><i style="width:'+p+'%"></i></div></div><input placeholder="Cari nama / alamat / desa..." value="'+esc(cariQ)+'" oninput="cariQ=this.value;items()"><div class="chips">'+c+'</div><div id="items"></div>';
+items();
+if(!D.length&&U.role!='admin'){rpc('diagnosa',TK).then(function(r){$('#items').innerHTML='<div class="card"><b class="bad">Tidak ada tagihan atas nama '+esc(r.nama)+'</b><p class="mu">Nama petugas yang ada di tab Tagihan:<br>'+esc(r.daftar.join(' | '))+'</p><p class="mu">Kolom di tab Tagihan:<br>'+esc(r.kolom.join(', '))+'</p></div>'}).catch(function(){})}
+}
+</script>
+<script>
+function items(){
+var s=cariQ.toLowerCase(),a=U.role=='admin',h='',i,x,ok;
+for(i=0;i<D.length;i++){x=D[i];
+ok=(filter=='all')||((filter=='sudah')==!!x.hasil);
+if(!ok)continue;
+if([x.nama,x.alamat,x.kel,x.kec].join(' ').toLowerCase().indexOf(s)<0)continue;
+h+='<div class="card" data-rek="'+esc(x.rek)+'"><div class="row"><b>'+esc(x.nama)+'</b><span class="tag k'+x.kol+'">Kol '+x.kol+'</span></div><div class="mu">'+esc(x.alamat)+(x.kec?', '+esc(x.kec):'')+'</div><div class="row"><b>'+rp(x.kewajiban)+'</b><span class="mu">'+x.hari+' hari'+(a?' &middot; '+esc(x.petugas||'-'):'')+'</span></div>'+(x.hasil?'<div class="ok">&#10003; '+(HASIL[x.hasil]||'')+'</div>':'')+'</div>';
+}
+$('#items').innerHTML=h||'<p class="mu">Tidak ada data.</p>';
+}
+</script>
+<script>
+function buka(rek){
+var x=null,i,k;
+for(i=0;i<D.length;i++){if(D[i].rek==rek){x=D[i];break}}
+if(!x)return;
+var t=String(x.telp||'').split('').filter(function(c){return c>='0'&&c<='9'}).join('');
+var wa=t.charAt(0)=='0'?'62'+t.slice(1):t,a=U.role=='admin',h='';
+h+='<div class="panel"><div class="row"><h3 style="margin:0">'+esc(x.nama)+'</h3><button class="ghost" data-act="tutup">&#10005;</button></div>';
+h+='<p class="mu">'+esc(x.alamat)+', '+esc(x.kel)+' '+esc(x.kec)+'<br>Rek '+esc(x.rek)+'</p>';
+h+='<div class="grid"><div>Kewajiban<b>'+rp(x.kewajiban)+'</b></div><div>Baki debet<b>'+rp(x.baki)+'</b></div><div>Tunggakan pokok<b>'+rp(x.tpokok)+'</b></div><div>Tunggakan margin<b>'+rp(x.tmargin)+'</b></div></div>';
+h+='<div class="acts">';
+if(t){h+='<a class="btn s" href="tel:'+t+'">Telepon</a><a class="btn s" target="_blank" href="https://wa.me/'+wa+'">WhatsApp</a>'}
+h+='<a class="btn s" target="_blank" href="https://www.google.com/maps/search/'+encodeURIComponent(x.alamat+' '+x.kec)+'">Peta</a></div>';
+if(a){h+='<p class="mu">Untuk mengganti petugas penagih, ubah kolom Petugas di Google Sheets.</p>'}
+else{
+h+='<select id="hs">';for(k in HASIL){h+='<option value="'+k+'">'+HASIL[k]+'</option>'}h+='</select>';
+h+='<input id="jm" type="number" inputmode="numeric" placeholder="Jumlah dibayar (Rp), jika ada"><textarea id="ct" rows="2" placeholder="Catatan kunjungan"></textarea>';
+h+='<label class="btn s"><span id="ftl">&#128247; Ambil foto kunjungan</span><input id="ft" type="file" accept="image/*" capture="environment" hidden></label>';
+h+='<button class="btn" id="kb" data-kirim="'+esc(x.rek)+'">Kirim laporan</button><p id="e2" class="bad"></p>';
+}
+h+='</div>';
+$('#sheet').innerHTML=h;$('#sheet').style.display='flex';
+}
+</script>
+<script>
+function tutup(){$('#sheet').style.display='none'}
+document.addEventListener('click',function(e){var t=e.target;
+while(t&&t!==document){
+if(t.getAttribute){
+if(t.getAttribute('data-f')){filter=t.getAttribute('data-f');list();return}
+if(t.getAttribute('data-rek')){buka(t.getAttribute('data-rek'));return}
+if(t.getAttribute('data-kirim')){kirim(t.getAttribute('data-kirim'));return}
+if(t.getAttribute('data-act')==='tutup'){tutup();return}
+}
+t=t.parentNode}
+});
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='ft'){$('#ftl').textContent='\u2713 Foto siap'}});
+</script>
+<script>
+async function kecil(f){const b=await createImageBitmap(f),s=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+async function kirim(rek){const f=$('#ft').files[0];if(!f)return $('#e2').textContent='Foto kunjungan wajib diisi';
+ $('#kb').disabled=true;$('#kb').textContent='Mengirim...';
+ try{const d={rek,hasil:$('#hs').value,jumlah:$('#jm').value||0,catatan:$('#ct').value,foto:await kecil(f)};
+ const p=await new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(r,()=>r(null),{timeout:5000}):r(null));if(p){d.lat=p.coords.latitude;d.lng=p.coords.longitude}
+ await rpc('kirim',TK,d);tutup();go('tagihan')}catch(e){$('#e2').textContent=e.message;$('#kb').disabled=false;$('#kb').textContent='Kirim laporan'}}
+function riwayat(R){$('#main').innerHTML=R.map(k=>`<div class="card"><b>${esc(k.nama)}</b><div class="mu">${HASIL[k.hasil]||''}${k.jumlah?' &middot; '+rp(k.jumlah):''}</div><div class="mu">${esc(k.waktu)}${U.role=='admin'?' &middot; '+esc(k.petugas):''}</div>${k.catatan?`<div class="mu">&ldquo;${esc(k.catatan)}&rdquo;</div>`:''}${k.foto?`<a class="mu" target="_blank" href="${esc(k.foto)}">&#128247; foto</a> `:''}${k.lat?`<a class="mu" target="_blank" href="https://www.google.com/maps?q=${esc(k.lat)},${esc(k.lng)}">&#128205; lokasi</a>`:''}</div>`).join('')||'<p class="mu">Belum ada laporan.</p>'}
+function rekap(R){$('#main').innerHTML=R.map(r=>`<div class="card"><div class="row"><b>${esc(r.petugas)}</b><b>${r.sudah}/${r.total}</b></div><div class="bar"><i style="width:${Math.round(r.sudah*100/r.total)}%"></i></div><div class="mu">Belum dikunjungi: ${r.total-r.sudah} &middot; Terkumpul ${rp(r.terkumpul)} dari target ${rp(r.target)}</div></div>`).join('')}
+boot();
+</script>
+<script>(function(){if(!window.__t)return;var n=['boot','list','items','buka','tutup','kecil','kirim','riwayat','rekap'],m=[];for(var i=0;i<n.length;i++){if(typeof window[n[i]]!=='function')m.push(n[i])}if(m.length)window.__t('Bagian tidak termuat: '+m.join(', '))})();</script></body></html>
