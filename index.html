@@ -133,14 +133,19 @@ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5
 flip:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
 send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'};
 function ic(n,s){s=s||20;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+'</svg>'}
-var U,TK='',PG='',D=[],PL=[],NAVID=0,filter='all',cariQ='',fPet='',CUR=null,LOK=null,FOTO=null,EDIT=null,CAMS=null,CAMFACE='environment';
+var U,TK='',PG='',D=[],PL=[],NAVID=0,filter='all',cariQ='',fPet='',CUR=null,LIMN=60,LOK=null,FOTO=null,EDIT=null,CAMS=null,CAMFACE='environment';
 try{TK=localStorage.getItem('tk')||'';U=JSON.parse(localStorage.getItem('u')||'null')}catch(e){}
 var rpc=function(fn){var a=[].slice.call(arguments,1);
- return (typeof API=='undefined'?Promise.reject(new Error('File config.js belum ada atau URL Apps Script belum diisi')):fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a})}))
- .then(function(r){return r.json()})
+ if(typeof API=='undefined')return Promise.reject(new Error('File config.js belum ada atau URL Apps Script belum diisi'));
+ return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:a})})
+ .catch(function(){throw new Error('Koneksi bermasalah. Periksa sinyal internet lalu coba lagi.')})
+ .then(function(r){return r.json().catch(function(){throw new Error('Server tidak merespons dengan benar. Coba lagi beberapa saat.')})})
  .then(function(j){if(!j.ok){if(/Sesi habis/.test(j.error))loginView();throw new Error(j.error)}return j.data})};
 function isA(r){r=r||(U&&U.role);return r=='admin'||r=='superadmin'}
 function roleLabel(r){return r=='superadmin'?'Super Admin':r=='admin'?'Administrator':'Petugas penagihan'}
+function kolc(x){return parseInt(x.kol)||0}
+function nomorHp(t){var d=String(t||'').replace(/\D/g,'');if(!d)return null;var wa=d.slice(0,2)=='62'?d:d.charAt(0)=='0'?'62'+d.slice(1):d.charAt(0)=='8'?'62'+d:d;return {tel:d.slice(0,2)=='62'?'+'+d:d.charAt(0)=='8'?'0'+d:d,wa:wa}}
+function isSuper(){return U&&U.role=='superadmin'}
 function hariIni(){var d=new Date(),p=function(n){return n<10?'0'+n:''+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('show')},2600)}
 function show(h,noanim){var m=$('#main');if(!m)return;m.innerHTML=h;if(!noanim){m.classList.remove('page');void m.offsetWidth;m.classList.add('page')}}
@@ -167,6 +172,7 @@ function avInner(){return U.foto?'<img src="'+U.foto+'" alt="">':esc(String(U.na
 function app(){
  $('#root').innerHTML='<header class="top"><div class="in"><div class="av" style="cursor:pointer" onclick="profil()" title="Profil">'+avInner()+'</div><div class="nm"><b>'+esc(U.nama)+'</b><small>'+roleLabel(U.role)+' &middot; KSPPS Tabassum</small></div><button class="ib" title="Ganti password" onclick="sandi()">'+ic('key',20)+'</button><button class="ib" title="Keluar" onclick="logout()">'+ic('out',20)+'</button></div></header><main class="wrap page" id="main"></main>'+navHtml();
  go('dasbor');
+ if(!U.user)rpc('saya',TK).then(function(r){U.user=r.user;simpanU()}).catch(function(){});
 }
 async function go(t){
  var n=++NAVID;PG=t;
@@ -174,7 +180,7 @@ async function go(t){
  if(!$('#main'))return;
  $('#main').innerHTML=loading();window.scrollTo(0,0);
  try{var r;
-  if(t=='tagihan'){r=await rpc('tagihan',TK);if(n!=NAVID)return;D=r;vTagihan()}
+  if(t=='tagihan'){r=await rpc('tagihan',TK);if(n!=NAVID)return;D=r;LIMN=60;vTagihan()}
   else if(t=='dasbor'){r=await rpc('dasbor',TK);if(n!=NAVID)return;vDasbor(r)}
   else if(t=='riwayat'){r=await rpc('riwayat',TK);if(n!=NAVID)return;vRiwayat(r)}
   else if(t=='rekap'){vRekapShell();rekapMuat()}
@@ -204,7 +210,7 @@ function vDasbor(d){
  h+=sec('Janji bayar lewat jatuh tempo',J.lewat.length,'bad',J.lewat.map(function(x){return itJ(x,a,'lewat '+x.telat+' hari &middot; '+tgl2(x.tgl))}).join('')||none());
  h+=sec('Janji bayar jatuh tempo hari ini',J.hariIni.length,'',J.hariIni.map(function(x){return itJ(x,a,'hari ini')}).join('')||none());
  h+=sec('Janji bayar 7 hari ke depan',J.mendatang.length,'',J.mendatang.map(function(x){return itJ(x,a,tgl2(x.tgl)+' &middot; '+x.lagi+' hari lagi')}).join('')||none());
- if(!plain)h+=sec('Prioritas: Kol 3-4 belum dikunjungi',d.prioritasTotal,'',d.prioritas.map(function(x){return itJ(x,a,'Kol '+x.kol+' &middot; '+rp(x.kewajiban))}).join('')||none())+(d.prioritasTotal>d.prioritas.length?'<div class="mu" style="text-align:center">dan '+(d.prioritasTotal-d.prioritas.length)+' lainnya di menu Tagihan</div>':'');
+ if(!plain)h+=sec('Prioritas: Kol 3-4 belum dikunjungi',d.prioritasTotal,'',d.prioritas.map(function(x){return itJ(x,a,'Kol '+esc(x.kol)+' &middot; '+rp(x.kewajiban))}).join('')||none())+(d.prioritasTotal>d.prioritas.length?'<div class="mu" style="text-align:center">dan '+(d.prioritasTotal-d.prioritas.length)+' lainnya di menu Tagihan</div>':'');
  show(h);
 }
 /* ---------- tagihan ---------- */
@@ -216,33 +222,34 @@ function vTagihan(noanim){
  var p=L.length?Math.round(s*100/L.length):0;
  h+=head('Daftar Tagihan',(a?(fPet?esc(fPet):'Semua petugas')+' &middot; ':'')+L.length+' nasabah');
  h+='<div class="card" style="margin-top:4px"><div class="row"><b>Sudah dikunjungi bulan ini</b><b>'+s+'/'+L.length+'</b></div><div class="bar"><i style="width:'+p+'%"></i></div></div>';
- if(a)h+='<select onchange="fPet=this.value;vTagihan(1)"><option value="">Semua petugas ('+D.length+')</option>'+pets.map(function(x){return '<option value="'+esc(x)+'"'+(x==fPet?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>';
- h+=''+(D.length&&!D.some(function(x){return x.tbyr||x.nbyr})?'<div class="al info">'+ic('alert',18)+'<span>Data bayar terakhir belum terbaca. Pastikan tab Tagihan punya kolom berjudul <b>Tgl Bayar</b> dengan nominal pembayarannya di kolom tepat di sebelah kanannya.</span></div>':'')+'<div class="sb">'+ic('search',18)+'<input placeholder="Cari nama / alamat / desa..." value="'+esc(cariQ)+'" oninput="cariQ=this.value;items()"></div>';
+ if(a)h+='<select onchange="fPet=this.value;LIMN=60;vTagihan(1)"><option value="">Semua petugas ('+D.length+')</option>'+pets.map(function(x){return '<option value="'+esc(x)+'"'+(x==fPet?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>';
+ h+=''+(D.length&&!D.some(function(x){return x.tbyr||x.nbyr})?'<div class="al info">'+ic('alert',18)+'<span>Data bayar terakhir belum terbaca. Pastikan tab Tagihan punya kolom berjudul <b>Tgl Bayar</b> dengan nominal pembayarannya di kolom tepat di sebelah kanannya.</span></div>':'')+'<div class="sb">'+ic('search',18)+'<input placeholder="Cari nama / alamat / desa..." value="'+esc(cariQ)+'" oninput="cariQ=this.value;LIMN=60;items()"></div>';
  h+='<div class="seg">'+[['all','Semua'],['belum','Belum'],['sudah','Sudah']].map(function(c){return '<button class="'+(filter==c[0]?'on':'')+'" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div><div id="items"></div>';
  show(h,noanim);items();
  if(!D.length&&!a){rpc('diagnosa',TK).then(function(r){if($('#items'))$('#items').innerHTML='<div class="card"><b class="bad">Tidak ada tagihan atas nama '+esc(r.nama)+'</b><p class="mu">Nama petugas yang ada di tab Tagihan:<br>'+esc(r.daftar.join(' | '))+'</p><p class="mu">Kolom di tab Tagihan:<br>'+esc(r.kolom.join(', '))+'</p></div>'}).catch(function(){})}
 }
 function items(){
- var s=cariQ.toLowerCase(),a=isA(),h='',i,x,ok;
+ var s=cariQ.toLowerCase(),a=isA(),h='',i,x,ok,n=0,tot=0;
  for(i=0;i<D.length;i++){x=D[i];
   if(fPet&&x.petugas!=fPet)continue;
   ok=(filter=='all')||((filter=='sudah')==!!x.hasil);if(!ok)continue;
   if([x.nama,x.alamat,x.kel,x.kec].join(' ').toLowerCase().indexOf(s)<0)continue;
-  h+='<div class="card it" data-rek="'+esc(x.rek)+'"><div class="row"><b>'+esc(x.nama)+'</b><span class="tag k'+x.kol+'">Kol '+x.kol+'</span></div><div class="mu">'+esc(x.alamat)+(x.kec?', '+esc(x.kec):'')+'</div><div class="row" style="margin-top:8px"><b class="amt">'+rp(x.kewajiban)+'</b><span class="mu">'+x.hari+' hari'+(a?' &middot; '+esc(x.petugas||'-'):'')+'</span></div><div class="mu" style="margin-top:6px">Bayar terakhir: '+byrTerakhir(x)+'</div>'+(x.hasil?'<div class="okb">'+ic('check',15)+(HASIL[x.hasil]||'')+(x.hasil=='bayar'||x.hasil=='sebagian'?' &middot; '+rp(x.jml):'')+(x.hasil=='janji'&&x.janji?' &middot; janji '+fmtTgl(x.janji):'')+'</div>'+(x.waktu?'<div class="mu" style="margin-top:2px">Dikunjungi '+fmtTgl(x.waktu)+' pukul '+x.waktu.slice(11,16)+'</div>':''):'')+'</div>';
+  tot++;if(n>=LIMN)continue;n++;
+  h+='<div class="card it" data-rek="'+esc(x.rek)+'"><div class="row"><b>'+esc(x.nama)+'</b><span class="tag k'+kolc(x)+'">Kol '+esc(x.kol)+'</span></div><div class="mu">'+esc(x.alamat)+(x.kec?', '+esc(x.kec):'')+'</div><div class="row" style="margin-top:8px"><b class="amt">'+rp(x.kewajiban)+'</b><span class="mu">'+esc(x.hari)+' hari'+(a?' &middot; '+esc(x.petugas||'-'):'')+'</span></div><div class="mu" style="margin-top:6px">Bayar terakhir: '+byrTerakhir(x)+'</div>'+(x.hasil?'<div class="okb">'+ic('check',15)+(HASIL[x.hasil]||'')+(x.hasil=='bayar'||x.hasil=='sebagian'?' &middot; '+rp(x.jml):'')+(x.hasil=='janji'&&x.janji?' &middot; janji '+fmtTgl(x.janji):'')+'</div>'+(x.waktu?'<div class="mu" style="margin-top:2px">Dikunjungi '+fmtTgl(x.waktu)+' pukul '+x.waktu.slice(11,16)+'</div>':''):'')+'</div>';
  }
+ if(tot>n)h+='<button class="btn s" data-more="1">Tampilkan lebih banyak ('+(tot-n)+' lagi)</button>';
  $('#items').innerHTML=h||'<div class="ld">Tidak ada data.</div>';
 }
 function buka(rek){
  var x=null,i,k;
  for(i=0;i<D.length;i++){if(D[i].rek==rek){x=D[i];break}}
  if(!x)return;CUR=x;
- var t=String(x.telp||'').split('').filter(function(c){return c>='0'&&c<='9'}).join('');
- var wa=t.charAt(0)=='0'?'62'+t.slice(1):t,a=isA(),h='';
- h+='<div class="panel"><div class="row"><div><h3>'+esc(x.nama)+'</h3><div class="mu">Rek '+esc(x.rek)+' &middot; <span class="tag k'+x.kol+'">Kol '+x.kol+'</span></div></div><button class="ib2" data-act="tutup" aria-label="Tutup">'+ic('x',18)+'</button></div>';
+ var hp=nomorHp(x.telp),a=isA(),h='';
+ h+='<div class="panel"><div class="row"><div><h3>'+esc(x.nama)+'</h3><div class="mu">Rek '+esc(x.rek)+' &middot; <span class="tag k'+kolc(x)+'">Kol '+esc(x.kol)+'</span></div></div><button class="ib2" data-act="tutup" aria-label="Tutup">'+ic('x',18)+'</button></div>';
  h+='<p class="mu" style="margin:10px 0 0">'+esc(x.alamat)+', '+esc(x.kel)+' '+esc(x.kec)+'</p>';
  h+='<div class="grid"><div>Kewajiban<b>'+rp(x.kewajiban)+'</b></div><div>Baki debet<b>'+rp(x.baki)+'</b></div><div>Tunggakan pokok<b>'+rp(x.tpokok)+'</b></div><div>Tunggakan margin<b>'+rp(x.tmargin)+'</b></div><div>Tanggal bayar terakhir<b>'+(x.tbyr?tglTampil(x.tbyr):'-')+'</b></div><div>Nominal bayar terakhir<b>'+(x.nbyr?rp(x.nbyr):'-')+'</b></div></div>';
  h+='<div class="acts">';
- if(t){h+='<a class="btn s" href="tel:'+t+'">'+ic('phone',18)+'Telepon</a><a class="btn s" target="_blank" href="https://wa.me/'+wa+'">'+ic('chat',18)+'WhatsApp</a>'}
+ if(hp){h+='<a class="btn s" href="tel:'+hp.tel+'">'+ic('phone',18)+'Telepon</a><a class="btn s" target="_blank" href="https://wa.me/'+hp.wa+'">'+ic('chat',18)+'WhatsApp</a>'}
  h+='<a class="btn s" target="_blank" href="https://www.google.com/maps/search/'+encodeURIComponent(x.alamat+' '+x.kec)+'">'+ic('pin',18)+'Peta</a></div>';
  if(a){h+='<div class="al info" style="margin-top:14px">'+ic('users',18)+'<span>Petugas: <b>'+esc(x.petugas||'-')+'</b>. Untuk mengganti petugas penagih, ubah kolom Petugas di Google Sheets.</span></div>'}
  else{
@@ -333,15 +340,15 @@ function vPetugas(){
   return '<div class="card it" data-edit="'+i+'"><div class="row"><span class="who"><span class="av sm">'+esc(String(p.nama).charAt(0).toUpperCase())+'</span><span><b>'+esc(p.nama)+'</b><div class="mu">@'+esc(p.user)+'</div></span></span><span class="tag '+(p.role=='superadmin'?'sup':p.role=='admin'?'adm':'k1')+'">'+(p.role=='superadmin'?'Super Admin':p.role=='admin'?'Admin':'Petugas')+'</span></div><div class="row" style="margin-top:10px"><span class="mu">'+p.tagihan+' tagihan</span><span class="mu" style="display:flex;gap:4px;align-items:center">'+ic('edit',14)+'Edit</span></div></div>'}).join(''));
 }
 function formP(i){
- var p=i>=0?PL[i]:null,h='';
+ var p=i>=0?PL[i]:null,h='',self=!!(p&&U.user&&p.user==U.user);
  h+='<div class="panel"><div class="row"><h3>'+(p?'Edit petugas':'Tambah petugas')+'</h3><button class="ib2" data-act="tutup" aria-label="Tutup">'+ic('x',18)+'</button></div>';
- h+='<div class="lbl">Nama lengkap</div><input id="pn" value="'+esc(p?p.nama:'')+'" placeholder="Sama dengan isi kolom Petugas di tab Tagihan">';
+ h+='<div class="lbl">Nama lengkap</div><input id="pn" value="'+esc(p?p.nama:'')+'"'+(self?' readonly':'')+' placeholder="Sama dengan isi kolom Petugas di tab Tagihan">'+(self?'<div class="mu">Nama Anda sendiri tidak dapat diubah.</div>':'');
  h+='<div class="lbl">Username</div><input id="pu" value="'+esc(p?p.user:'')+'"'+(p?' readonly':'')+' autocapitalize="none" placeholder="huruf kecil, tanpa spasi">';
  h+='<div class="lbl">Password</div><input id="pp" value="'+esc(p?p.password:'')+'" placeholder="Minimal 6 karakter">';
- h+='<div class="lbl">Peran</div><select id="pr"><option value="petugas">Petugas penagihan</option><option value="admin">Admin</option><option value="superadmin">Super Admin</option></select>';
+ h+='<div class="lbl">Peran</div><select id="pr"><option value="petugas">Petugas penagihan</option><option value="admin">Admin</option>'+(isSuper()?'<option value="superadmin">Super Admin</option>':'')+'</select>';
  h+='<div class="al info" style="margin-top:12px">'+ic('alert',18)+'<span>Nama harus sama dengan nama di kolom Petugas pada tab Tagihan. Jika nama diubah, kolom Petugas di tab Tagihan dan Laporan ikut diperbarui otomatis.</span></div>';
  h+='<button class="btn" id="sb" data-simpan="'+i+'">'+ic('check',18)+'Simpan</button><p id="e4" class="bad"></p></div>';
- $('#sheet').innerHTML=h;$('#sheet').style.display='flex';$('#pr').value=p?p.role:'petugas';
+ $('#sheet').innerHTML=h;$('#sheet').style.display='flex';$('#pr').value=p?p.role:'petugas';if(self)$('#pr').disabled=true;
 }
 async function simpanP(i){
  var d={mode:i>=0?'ubah':'tambah',nama:$('#pn').value,user:$('#pu').value,password:$('#pp').value,role:$('#pr').value};
@@ -519,8 +526,21 @@ function profil(){
  h+='<div style="text-align:center;margin:8px 0 6px"><div class="av xl">'+avInner()+'</div><h3 style="margin-top:10px">'+esc(U.nama)+'</h3><div class="mu">'+roleLabel(U.role)+'</div></div>';
  h+='<label class="btn">'+ic('camera',18)+(U.foto?'Ganti foto profil':'Pasang foto profil')+'<input id="pf" type="file" accept="image/*" hidden></label>';
  if(U.foto)h+='<button class="btn s" onclick="hapusFoto()">'+ic('x',18)+'Hapus foto</button>';
+ h+='<div class="lbl">Nama (tidak dapat diubah)</div><input value="'+esc(U.nama)+'" readonly>';
+ h+='<div class="lbl">Username</div><input id="un2" value="'+esc(U.user||'')+'" autocapitalize="none" autocomplete="off" placeholder="huruf kecil, tanpa spasi">';
+ h+=pwField('pu2','Password saat ini (untuk konfirmasi)','current-password');
+ h+='<button class="btn s" id="bu" onclick="simpanUser()">'+ic('check',18)+'Simpan username</button>';
  h+='<button class="btn s" onclick="sandi()">'+ic('key',18)+'Ganti password</button><p id="e5" class="bad"></p></div>';
  $('#sheet').innerHTML=h;$('#sheet').style.display='flex';
+ if(!U.user)rpc('saya',TK).then(function(r){U.user=r.user;simpanU();var e=$('#un2');if(e&&!e.value)e.value=r.user}).catch(function(){});
+}
+async function simpanUser(){
+ var e=$('#e5'),u=$('#un2').value.trim().toLowerCase(),pw=$('#pu2').value;e.className='bad';
+ if(!/^[a-z0-9._-]{3,}$/.test(u))return e.textContent='Username minimal 3 karakter: huruf kecil, angka, titik, minus atau garis bawah';
+ if(!pw)return e.textContent='Isi password saat ini untuk konfirmasi';
+ $('#bu').disabled=true;e.textContent='';
+ try{var r=await rpc('usernameUbah',TK,u,pw);U.user=r.user;simpanU();profil();toast('Username diubah menjadi '+r.user)}
+ catch(x){e.textContent=x.message;$('#bu').disabled=false}
 }
 async function fotoKecil(f){var b=await createImageBitmap(f),s=Math.min(b.width,b.height),c=document.createElement('canvas');c.width=c.height=240;c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,240,240);var q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>40000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}return d}
 async function pasangFoto(f){
@@ -556,7 +576,8 @@ document.addEventListener('click',function(e){var t=e.target;
  if(t&&t.id==='sheet'){tutup();return}
  while(t&&t!==document){
   if(t.getAttribute){
-   if(t.getAttribute('data-f')){filter=t.getAttribute('data-f');vTagihan(1);return}
+   if(t.getAttribute('data-f')){filter=t.getAttribute('data-f');LIMN=60;vTagihan(1);return}
+   if(t.getAttribute('data-more')){LIMN+=60;items();return}
    if(t.getAttribute('data-rek')){buka(t.getAttribute('data-rek'));return}
    if(t.getAttribute('data-kirim')){kirim(t.getAttribute('data-kirim'));return}
    if(t.getAttribute('data-act')==='tutup'){tutup();return}
